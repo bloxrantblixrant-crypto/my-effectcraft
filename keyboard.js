@@ -19,8 +19,14 @@
   };
 
   // DPI & Mobile Display State
+  const mobileViewport = (() => {
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod|Android/i.test(ua)
+      || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  })();
+  const mobileDefaultWidth = Math.max(440, Math.round(((window.screen.width || 400) * 1.1) / 40) * 40);
   const dpiState = {
-    minWidth: 1080,
+    minWidth: mobileViewport ? mobileDefaultWidth : 1080,
     zoom: 1.0,
     modalOpen: false
   };
@@ -28,10 +34,16 @@
   try {
     const sw = localStorage.getItem('ec_mobile_min_width');
     const sz = localStorage.getItem('ec_mobile_zoom');
-    if (sw) dpiState.minWidth = parseInt(sw, 10);
+    if (sw) {
+      const savedWidth = parseInt(sw, 10);
+      dpiState.minWidth = mobileViewport && savedWidth === 1080 ? mobileDefaultWidth : savedWidth;
+    }
     if (sz) dpiState.zoom = parseFloat(sz);
     if (window.AndroidBridge) {
-      if (window.AndroidBridge.getSavedMinWidth) dpiState.minWidth = window.AndroidBridge.getSavedMinWidth();
+      if (window.AndroidBridge.getSavedMinWidth) {
+        const savedWidth = window.AndroidBridge.getSavedMinWidth();
+        dpiState.minWidth = mobileViewport && savedWidth === 1080 ? mobileDefaultWidth : savedWidth;
+      }
       if (window.AndroidBridge.getSavedZoom) dpiState.zoom = window.AndroidBridge.getSavedZoom();
     }
   } catch (_) {}
@@ -918,7 +930,7 @@
               <span>Minimum Width (DPI)</span>
               <span class="ec-dpi-val-badge" id="ec-dpi-width-val">${dpiState.minWidth}px</span>
             </div>
-            <input type="range" class="ec-dpi-slider" id="ec-dpi-width-slider" min="720" max="2560" step="40" value="${dpiState.minWidth}" />
+            <input type="range" class="ec-dpi-slider" id="ec-dpi-width-slider" min="${mobileViewport ? 440 : 720}" max="2560" step="40" value="${dpiState.minWidth}" />
             <div class="ec-dpi-presets">
               <button class="ec-dpi-preset-btn" data-width="1080">1080p</button>
               <button class="ec-dpi-preset-btn" data-width="1280">1280p</button>
