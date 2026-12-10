@@ -32,7 +32,7 @@
   }
 
   function mobileDefaultWidth() {
-    return Math.max(440, Math.round((availableViewportWidth() * 1.1) / 40) * 40);
+    return Math.max(480, Math.round((availableViewportWidth() * 1.2) / 40) * 40);
   }
 
   const dpiState = {
@@ -964,7 +964,7 @@
               <span>Minimum Width (DPI)</span>
               <span class="ec-dpi-val-badge" id="ec-dpi-width-val">${dpiState.minWidth}px</span>
             </div>
-            <input type="range" class="ec-dpi-slider" id="ec-dpi-width-slider" min="${mobileViewport ? 440 : 720}" max="2560" step="40" value="${dpiState.minWidth}" />
+            <input type="range" class="ec-dpi-slider" id="ec-dpi-width-slider" min="${mobileViewport ? 480 : 720}" max="2560" step="40" value="${dpiState.minWidth}" />
             <div class="ec-dpi-presets">
               <button class="ec-dpi-preset-btn" data-width="1080">1080p</button>
               <button class="ec-dpi-preset-btn" data-width="1280">1280p</button>
