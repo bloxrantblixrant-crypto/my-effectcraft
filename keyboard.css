@@ -843,3 +843,113 @@
   font-size: 11px;
   line-height: 1.45;
 }
+
+
+
+/* Keep the mobile controls usable across viewport sizes and device safe areas. */
+#ec-floating-kb-btn,
+#ec-floating-dpi-btn,
+#ec-floating-ext-btn {
+  right: calc(12px + env(safe-area-inset-right, 0px));
+}
+
+#ec-floating-kb-btn {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+#ec-floating-dpi-btn {
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+}
+
+#ec-floating-ext-btn {
+  bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+}
+
+#ec-keyboard-container {
+  height: 48dvh;
+  min-height: min(190px, 32dvh);
+  max-height: 52dvh;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+#ec-dpi-modal-overlay,
+#ec-ext-modal-overlay {
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
+
+.ec-dpi-modal-card,
+.ec-ext-modal-card {
+  box-sizing: border-box;
+  max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
+}
+
+.ec-dpi-modal-content {
+  max-height: 70dvh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ec-ext-modal-card {
+  max-height: min(85dvh, calc(100dvh - max(24px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))));
+}
+
+.ec-ext-tab-pane {
+  min-height: 0;
+}
+
+@media (max-width: 560px) {
+  .ec-kb-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .ec-kb-header-left,
+  .ec-kb-quick-actions,
+  .ec-kb-header-right {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+
+  .ec-kb-header-right { justify-content: flex-end; }
+
+  .ec-kb-action-btn,
+  .ec-kb-tool-btn { min-height: 32px; padding: 6px 8px; }
+
+  .ec-kb-body {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 4px;
+  }
+
+  .ec-kb-section-main { flex: 0 0 350px; }
+  .ec-kb-section-nav { flex: 0 0 110px; }
+  .ec-kb-section-numpad { flex: 0 0 150px; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  #ec-keyboard-container {
+    height: 46dvh;
+    min-height: 0;
+    max-height: 52dvh;
+  }
+
+  .ec-kb-header {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-top: 1px;
+    padding-bottom: 2px;
+    margin-bottom: 2px;
+  }
+
+  .ec-kb-header-left,
+  .ec-kb-quick-actions,
+  .ec-kb-header-right {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .ec-kb-quick-actions { overflow-x: auto; }
+}

@@ -24,9 +24,20 @@
     return /iPhone|iPad|iPod|Android/i.test(ua)
       || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
   })();
-  const mobileDefaultWidth = Math.max(440, Math.round(((window.screen.width || 400) * 1.1) / 40) * 40);
+
+  function availableViewportWidth() {
+    const visual = window.visualViewport;
+    const visualWidth = visual && visual.width && visual.scale ? visual.width * visual.scale : 0;
+    return Math.max(1, Math.round(visualWidth || window.screen.width || window.innerWidth || 1080));
+  }
+
+  function mobileDefaultWidth() {
+    return Math.max(440, Math.round((availableViewportWidth() * 1.1) / 40) * 40);
+  }
+
   const dpiState = {
-    minWidth: mobileViewport ? mobileDefaultWidth : 1080,
+    minWidth: mobileViewport ? mobileDefaultWidth() : 1080,
+    autoWidth: mobileViewport,
     zoom: 1.0,
     modalOpen: false
   };
@@ -34,15 +45,22 @@
   try {
     const sw = localStorage.getItem('ec_mobile_min_width');
     const sz = localStorage.getItem('ec_mobile_zoom');
+    const savedAutoWidth = localStorage.getItem('ec_mobile_auto_width');
     if (sw) {
       const savedWidth = parseInt(sw, 10);
-      dpiState.minWidth = mobileViewport && savedWidth === 1080 ? mobileDefaultWidth : savedWidth;
+      dpiState.autoWidth = mobileViewport && savedAutoWidth !== 'false'
+        && (savedAutoWidth === 'true' || savedWidth === 1080 || savedWidth < 720);
+      dpiState.minWidth = dpiState.autoWidth ? mobileDefaultWidth() : savedWidth;
+    } else if (savedAutoWidth === 'false') {
+      dpiState.autoWidth = false;
     }
     if (sz) dpiState.zoom = parseFloat(sz);
     if (window.AndroidBridge) {
       if (window.AndroidBridge.getSavedMinWidth) {
         const savedWidth = window.AndroidBridge.getSavedMinWidth();
-        dpiState.minWidth = mobileViewport && savedWidth === 1080 ? mobileDefaultWidth : savedWidth;
+        dpiState.autoWidth = mobileViewport && savedAutoWidth !== 'false'
+          && (savedAutoWidth === 'true' || savedWidth === 1080 || savedWidth < 720);
+        dpiState.minWidth = dpiState.autoWidth ? mobileDefaultWidth() : savedWidth;
       }
       if (window.AndroidBridge.getSavedZoom) dpiState.zoom = window.AndroidBridge.getSavedZoom();
     }
@@ -51,23 +69,39 @@
   function applyDpi(minWidth, zoom) {
     dpiState.minWidth = minWidth || dpiState.minWidth;
     dpiState.zoom = zoom || dpiState.zoom;
+    if (mobileViewport && dpiState.autoWidth) dpiState.minWidth = mobileDefaultWidth();
     const viewport = document.querySelector('meta[name="viewport"]');
     if (viewport) {
-      const screenW = window.screen.width || 1080;
+      const screenW = availableViewportWidth();
       const initialScale = Math.min(1.0, (screenW / dpiState.minWidth) * dpiState.zoom);
       viewport.setAttribute(
         'content',
-        `width=${dpiState.minWidth}, initial-scale=${initialScale.toFixed(3)}, maximum-scale=3.0, user-scalable=yes`
+        `width=${dpiState.minWidth}, initial-scale=${initialScale.toFixed(3)}, maximum-scale=3.0, user-scalable=yes, viewport-fit=cover`
       );
     }
     try {
       localStorage.setItem('ec_mobile_min_width', dpiState.minWidth);
       localStorage.setItem('ec_mobile_zoom', dpiState.zoom);
+      localStorage.setItem('ec_mobile_auto_width', dpiState.autoWidth ? 'true' : 'false');
       if (window.AndroidBridge && window.AndroidBridge.saveDpiSettings) {
         window.AndroidBridge.saveDpiSettings(dpiState.minWidth, dpiState.zoom);
       }
     } catch (_) {}
     updateDpiModalUI();
+  }
+
+  let lastViewportWidth = availableViewportWidth();
+  function updateViewportForResize() {
+    if (!mobileViewport) return;
+    const screenW = availableViewportWidth();
+    if (Math.abs(screenW - lastViewportWidth) < 8) return;
+    lastViewportWidth = screenW;
+    applyDpi(dpiState.autoWidth ? mobileDefaultWidth() : dpiState.minWidth, dpiState.zoom);
+  }
+  window.addEventListener('resize', updateViewportForResize, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(updateViewportForResize, 150), { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', updateViewportForResize, { passive: true });
   }
 
   window.__applyDpiSettings = function(w, z) {
@@ -961,6 +995,7 @@
 
     const wSlider = document.getElementById('ec-dpi-width-slider');
     wSlider.addEventListener('input', (e) => {
+      dpiState.autoWidth = false;
       applyDpi(parseInt(e.target.value, 10), dpiState.zoom);
     });
 
@@ -972,6 +1007,7 @@
     modal.querySelectorAll('.ec-dpi-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const w = parseInt(btn.getAttribute('data-width'), 10);
+        dpiState.autoWidth = false;
         applyDpi(w, dpiState.zoom);
       });
     });
